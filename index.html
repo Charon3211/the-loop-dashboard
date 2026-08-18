@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Loop | Advanced Dashboard</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#07060a">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07060a;
+    --surface: rgba(21, 19, 31, 0.5);
+    --surface-hover: rgba(30, 27, 45, 0.8);
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f4f2ee;
+    --text-dim: #a39fb3;
+    --text-mute: #6b677a;
+    --gold: #f0b429;
+    --purple: #9b6bf2;
+    --accent: #2dd4bf;
+    --accent-blue: #3b82f6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    background-image: 
+      radial-gradient(circle at 20% 80%, rgba(155, 107, 242, 0.08), transparent 40%),
+      radial-gradient(circle at 80% 20%, rgba(45, 212, 191, 0.08), transparent 40%);
+    background-size: 150% 150%;
+    animation: bgPulse 20s ease-in-out infinite alternate;
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+    overflow-x: hidden;
+    transition: background-color 0.5s ease;
+  }
+
+  body.zen-mode {
+    --bg: #030205;
+    background-image: none;
+  }
+
+  /* --- Welcome Screen --- */
+  #welcome-screen {
+    position: fixed;
+    inset: 0;
+    background-color: var(--bg);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s;
+  }
+
+  #welcome-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .welcome-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text; 
+    background-clip: text; 
+    color: transparent;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slideUpWelcome 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes slideUpWelcome {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- Main Dashboard Elements --- */
+  .poster { 
+    width: 100%; 
+    max-width: 900px; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    gap: 40px; 
+    position: relative;
+    z-index: 1;
+    opacity: 0; 
+  }
+
+  body.app-ready .poster {
+    opacity: 1;
+  }
+
+  .top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    opacity: 0; 
+  }
+
+  body.app-ready .top-bar {
+    animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .kicker-wrap { display: flex; align-items: center; gap: 12px; }
+  .kicker { font-size: 13px; letter-spacing: 4px; color: var(--text-mute); text-transform: uppercase; font-weight: 700; }
+  
+  .live-badge {
+    background: rgba(45, 212, 191, 0.1); color: var(--accent);
+    padding: 4px 10px; border-radius: 20px; font-size: 10px;
+    font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid rgba(45, 212, 191, 0.2);
+  }
+
+  .live-dot {
+    width: 6px; height: 6px; background: var(--accent);
+    border-radius: 50%; animation: pulse 1.5s infinite;
+  }
+
+  .zen-btn {
+    background: var(--surface); color: var(--text-dim);
+    border: 1px solid var(--border); padding: 6px 12px;
+    border-radius: 12px; font-family: 'Manrope', sans-serif;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 1px;
+    transition: all 0.3s ease;
+  }
+
+  .zen-btn:hover, .zen-btn:focus-visible { 
+    background: var(--surface-hover); color: var(--text); border-color: var(--purple); outline: none; 
+  }
+
+  .header { text-align: center; display: flex; flex-direction: column; align-items: center; }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 76px; letter-spacing: 5px; line-height: 1;
+    background: linear-gradient(135deg, #fff 0%, var(--gold) 60%, var(--purple) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    opacity: 0; filter: drop-shadow(0px 4px 16px rgba(155, 107, 242, 0.15));
+  }
+
+  body.app-ready h1 { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards; }
+
+  .sub { margin-top: 12px; font-size: 16px; color: var(--text-dim); font-weight: 500; opacity: 0; }
+  body.app-ready .sub { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; }
+
+  .wheel-wrap { position: relative; width: 100%; max-width: 480px; opacity: 0; }
+  body.app-ready .wheel-wrap { animation: scaleIn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards; }
+  
+  .wheel-wrap svg { width: 100%; height: auto; display: block; overflow: visible; filter: drop-shadow(0 0 25px rgba(0,0,0,0.6)); }
+
+  .seg { 
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease, filter 0.3s ease; 
+    transform-origin: 260px 260px; cursor: pointer; 
+  }
+  .seg:hover, .seg.active-seg { transform: scale(1.05); filter: brightness(1.25) drop-shadow(0px 0px 10px currentColor); z-index: 10; }
+
+  .tick { font-size: 12px; fill: var(--text-mute); font-family: 'Manrope', sans-serif; font-weight: 700; letter-spacing: 1.5px;}
+  .centertext { font-family: 'Bebas Neue', sans-serif; fill: rgba(255,255,255,0.15); font-size: 32px; letter-spacing: 6px; }
+
+  .legend { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; opacity: 0; }
+  body.app-ready .legend { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards; }
+  
+  .litem { 
+    display: flex; align-items: flex-start; gap: 12px; padding: 14px; 
+    border-radius: 16px; background: var(--surface); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer;
+  }
+  .litem:hover, .litem.active { 
+    background: var(--surface-hover); border-color: rgba(255,255,255,0.25);
+    transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; box-shadow: 0 0 10px currentColor; }
+  .ltext { display: flex; flex-direction: column; gap: 4px; }
+  .lname { font-size: 13px; font-weight: 800; color: var(--text); }
+  .ltime { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+
+  .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; width: 100%; opacity: 0; }
+  body.app-ready .dashboard-grid { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
+
+  .panel-section { background: rgba(21, 19, 31, 0.3); border: 1px solid var(--border); border-radius: 20px; padding: 24px; backdrop-filter: blur(12px); }
+  
+  /* TIER 2: Typography hierarchy refined */
+  .panel-label { font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--text); font-weight: 800; border-bottom: 1px solid rgba(255, 255, 255, 0.15); padding-bottom: 10px; margin-bottom: 20px; }
+  
+  .week-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  .day { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 4px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  .day:hover { transform: translateY(-4px) scale(1.05); background: var(--surface-hover); border-color: var(--purple); }
+  .day.off { background: transparent; border: 1px dashed rgba(255,255,255,0.15); }
+  .day.off:hover { border-color: rgba(255,255,255,0.5); }
+  
+  /* TIER 1: Current day active state styling */
+  .day.active-today { border-color: var(--accent); background: var(--surface-hover); box-shadow: 0 0 15px rgba(45, 212, 191, 0.1); }
+  .day.active-today .dname { color: var(--accent); }
+
+  .dname { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--text-dim); }
+  .dfocus { font-size: 11px; font-weight: 700; color: var(--text); }
+  .day.off .dfocus { color: var(--text-mute); font-weight: 600; }
+  .cdot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold);}
+  .cdot.hidden { background: transparent; box-shadow: none; }
+
+  .metrics-list { display: flex; flex-direction: column; gap: 16px; }
+  .metric-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03); }
+  .metric-label { font-size: 12px; font-weight: 700; color: var(--text-dim); }
+  
+  .water-tracker { display: flex; gap: 6px; }
+  .water-drop { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--accent-blue); cursor: pointer; transition: all 0.2s; }
+  .water-drop.filled { background: var(--accent-blue); box-shadow: 0 0 8px var(--accent-blue); }
+  
+  /* TIER 2: Accessibility keyboard focus styling */
+  .water-drop:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+  /* TIER 1: Interactive Status Pill */
+  .status-pill { font-size: 10px; padding: 4px 8px; border-radius: 8px; background: rgba(45, 212, 191, 0.15); color: var(--accent); font-weight: 800; cursor: pointer; transition: all 0.2s ease; user-select: none; }
+  .status-pill:hover, .status-pill:focus-visible { filter: brightness(1.2); outline: none; }
+  
+  .foot { font-size: 13px; color: var(--text-mute); text-align: center; opacity: 0; font-weight: 600; }
+  body.app-ready .foot { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s forwards; }
+
+  .core-pulse { animation: coreBreath 4s ease-in-out infinite alternate; }
+
+  /* Animations */
+  @keyframes bgPulse { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+  @keyframes coreBreath { 0% { r: 112; stroke: rgba(255,255,255,0.05); } 100% { r: 115; stroke: rgba(155, 107, 242, 0.3); } }
+  @keyframes fadeInSeg { to { opacity: 1; } }
+  @keyframes pulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(45, 212, 191, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); }
+  }
+
+  /* TIER 2: Prefers reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    body { animation: none; background-position: center; }
+    .live-dot { animation: none; }
+    .core-pulse { animation: none; stroke: rgba(155, 107, 242, 0.2); r: 113; }
+  }
+
+  @media (max-width: 850px) { .dashboard-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 650px) { 
+    h1 { font-size: 60px; } 
+    .legend { grid-template-columns: repeat(2, 1fr); } 
+    .week-row { gap: 6px; }
+    .day { padding: 12px 2px; }
+    .dfocus { font-size: 10px; }
+  }
+  @media (max-width: 450px) { .legend { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="welcome-screen">
+  <div class="welcome-text" id="welcome-greeting">Loading...</div>
+</div>
+
+<div class="poster" id="main-poster">
+  <div class="top-bar">
+    <div class="kicker-wrap">
+      <div class="kicker">Weekly Rhythm</div>
+      <div class="live-badge"><div class="live-dot"></div> Live Tracker</div>
+    </div>
+    
+    <div style="display: flex; gap: 10px;">
+      <button class="zen-btn" id="notify-btn" aria-label="Enable Notifications">🔔 Alerts</button>
+      
+      <button class="zen-btn" id="zen-toggle-btn" aria-label="Toggle Zen Mode">Toggle Zen Mode</button>
+    </div>
+  </div>
+
+  <div class="header">
+    <h1>THE LOOP</h1>
+    <div class="sub" id="status-text">Scanning timeline...</div>
+  </div>
+
+  <div class="wheel-wrap">
+    <svg viewBox="0 0 520 520" id="wheel"></svg>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="dashboard-grid">
+    <div class="panel-section">
+      <div class="panel-label">Weekly Training Focus</div>
+      <div class="week-row" id="weekrow"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-label">Daily Metrics</div>
+      <div class="metrics-list">
+        
+        <div class="metric-item">
+          <span class="metric-label">Hydration</span>
+          <div class="water-tracker" id="hydration-tracker" aria-label="Hydration Tracker">
+            <div class="water-drop" role="button" tabindex="0" aria-label="Water portion 1"></div>
+            <div class="water-drop" role="button" tabindex="0" aria-label="Water portion 2"></div>
+            <div class="water-drop" role="button" tabindex="0" aria-label="Water portion 3"></div>
+            <div class="water-drop" role="button" tabindex="0" aria-label="Water portion 4"></div>
+            <div class="water-drop" role="button" tabindex="0" aria-label="Water portion 5"></div>
+          </div>
+        </div>
+
+        <div class="metric-item">
+          <span class="metric-label">Energy Level</span>
+          <span class="status-pill energy-toggle" id="energy-toggle" role="button" tabindex="0" style="color: var(--gold); background: rgba(240, 180, 41, 0.15);">Optimal</span>
+        </div>
+
+        <div class="metric-item">
+          <span class="metric-label">Focus Mode</span>
+          <span class="status-pill" id="focus-status">Standby</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="cdot" style="background:var(--gold)"></span> Class day &middot; Dashed card = Open evening
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Register Service Worker for iOS Background Notifications
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.error("Service Worker failed:", err));
+  }
+
+  // Configuration
+  const CONFIG = {
+    userName: "Jihan", 
+    wheel: { cx: 260, cy: 260, rOuter: 210, rInner: 125 },
+    NS: 'http://www.w3.org/2000/svg'
+  };
+
+  const segments = [
+    {label: 'Build + Wind-down', time: '12:00 - 2:00 am', start: 0, end: 2, color: '#b48cf5'},
+    {label: 'Deep Sleep', time: '2:00 - 9:30 am', start: 2, end: 9.5, color: '#5b6ee8'},
+    {label: 'Wake + Breakfast', time: '9:30 - 10:30 am', start: 9.5, end: 10.5, color: '#6b7280'},
+    {label: 'Deep Study', time: '10:30 - 12:00 pm', start: 10.5, end: 12, color: '#2dd4bf'},
+    {label: 'Lunch Break', time: '12:00 - 12:30 pm', start: 12, end: 12.5, color: '#6b7280'},
+    {label: 'Quebec Work', time: '12:30 - 5:00 pm', start: 12.5, end: 17, color: '#f0b429'},
+    {label: 'Downtime', time: '5:00 - 6:30 pm', start: 17, end: 18.5, color: '#5fd0a3'},
+    {label: 'Gym Session', time: '6:30 - 9:00 pm', start: 18.5, end: 21, color: '#9b6bf2'},
+    {label: 'Home + Dinner', time: '9:00 pm - 12:00 am', start: 21, end: 24, color: '#f2794a'},
+  ];
+
+  const weekData = [
+    {d: 'MON', focus: 'Push', off: false, cls: true},
+    {d: 'TUE', focus: 'Pull', off: false, cls: false},
+    {d: 'WED', focus: 'Legs', off: false, cls: true},
+    {d: 'THU', focus: 'Full Body', off: false, cls: false},
+    {d: 'FRI', focus: 'Active Rest', off: true, cls: false},
+    {d: 'SAT', focus: 'Cardio Core', off: false, cls: true},
+    {d: 'SUN', focus: 'Chill', off: true, cls: false},
+  ];
+
+  let currentActiveIndex = -1;
+  let isZenMode = false;
+  let timeDotElement = null;
+  
+  // TIER 3: Cached DOM Queries
+  const statusTextEl = document.getElementById('status-text');
+
+  const polar = (r, deg) => {
+    const rad = (deg - 90) * Math.PI / 180;
+    return { x: CONFIG.wheel.cx + r * Math.cos(rad), y: CONFIG.wheel.cy + r * Math.sin(rad) };
+  };
+
+  const ringPath = (rO, rI, startDeg, endDeg) => {
+    const gap = 1.5; 
+    const p0 = polar(rO, startDeg + gap);
+    const p1 = polar(rO, endDeg - gap);
+    const p2 = polar(rI, endDeg - gap);
+    const p3 = polar(rI, startDeg + gap);
+    const large = (endDeg - startDeg) - (gap*2) > 180 ? 1 : 0;
+    return `M ${p0.x} ${p0.y} A ${rO} ${rO} 0 ${large} 1 ${p1.x} ${p1.y} L ${p2.x} ${p2.y} A ${rI} ${rI} 0 ${large} 0 ${p3.x} ${p3.y} Z`;
+  };
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good Morning";
+    if (hour < 17) return "Good Afternoon";
+    return "Good Evening";
+  };
+
+  const initWelcomeScreen = () => {
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const welcomeGreeting = document.getElementById('welcome-greeting');
+    if (!welcomeScreen || !welcomeGreeting) return;
+
+    welcomeGreeting.textContent = `${getGreeting()}, ${CONFIG.userName}.`;
+
+    setTimeout(() => {
+      welcomeScreen.classList.add('hidden');
+      setTimeout(() => {
+        document.body.classList.add('app-ready');
+      }, 500); 
+    }, 2200); 
+  };
+
+  const initRadialWheel = () => {
+    const svg = document.getElementById('wheel');
+    if (!svg) return;
+
+    const styleTag = document.createElement('style');
+    let dynamicStyles = '';
+
+    const clockDial = document.createElementNS(CONFIG.NS, 'circle');
+    clockDial.setAttribute('cx', CONFIG.wheel.cx); 
+    clockDial.setAttribute('cy', CONFIG.wheel.cy);
+    clockDial.setAttribute('r', '112');
+    clockDial.setAttribute('fill', 'rgba(21, 19, 31, 0.4)');
+    clockDial.setAttribute('stroke', 'rgba(255,255,255,0.05)');
+    clockDial.setAttribute('stroke-width', '1');
+    clockDial.setAttribute('class', 'core-pulse');
+    svg.appendChild(clockDial);
+
+    const ctext = document.createElementNS(CONFIG.NS, 'text');
+    ctext.setAttribute('x', CONFIG.wheel.cx); 
+    ctext.setAttribute('y', CONFIG.wheel.cy + 12);
+    ctext.setAttribute('text-anchor', 'middle');
+    ctext.setAttribute('class', 'centertext');
+    ctext.textContent = '9 BLOCKS';
+    svg.appendChild(ctext);
+
+    segments.forEach((s, i) => {
+      const startDeg = (s.start / 24) * 360;
+      const endDeg = (s.end / 24) * 360;
+      const path = document.createElementNS(CONFIG.NS, 'path');
+      
+      path.setAttribute('d', ringPath(CONFIG.wheel.rOuter, CONFIG.wheel.rInner, startDeg, endDeg));
+      path.setAttribute('fill', s.color);
+      path.setAttribute('class', 'seg');
+      path.setAttribute('id', `seg-${i}`);
+      path.setAttribute('opacity', '0');
+      
+      dynamicStyles += `body.app-ready #seg-${i} { animation: fadeInSeg 0.8s cubic-bezier(0.16, 1, 0.3, 1) ${0.08 * i + 0.8}s forwards; }`;
+      
+      path.addEventListener('mouseenter', () => handleHoverState(i));
+      path.addEventListener('mouseleave', () => handleHoverState(-1, true));
+      svg.appendChild(path);
+    });
+
+    styleTag.textContent = dynamicStyles;
+    document.head.appendChild(styleTag);
+
+    const ticks = [
+      {h: 0, label: '12 AM', anchor: 'middle', offset: 32},
+      {h: 6, label: '6 AM', anchor: 'start', offset: 32},
+      {h: 12, label: '12 PM', anchor: 'middle', offset: 32},
+      {h: 18, label: '6 PM', anchor: 'end', offset: 32}
+    ];
+    ticks.forEach(t => {
+      const deg = (t.h / 24) * 360;
+      const p = polar(CONFIG.wheel.rOuter + t.offset, deg);
+      const el = document.createElementNS(CONFIG.NS, 'text');
+      el.setAttribute('x', p.x); el.setAttribute('y', p.y + 4);
+      el.setAttribute('text-anchor', t.anchor);
+      el.setAttribute('class', 'tick');
+      el.textContent = t.label;
+      svg.appendChild(el);
+    });
+
+    timeDotElement = document.createElementNS(CONFIG.NS, 'circle');
+    timeDotElement.setAttribute('r', '6');
+    timeDotElement.setAttribute('fill', '#fff');
+    timeDotElement.setAttribute('filter', 'drop-shadow(0 0 8px #fff)');
+    svg.appendChild(timeDotElement);
+  };
+
+  const initLegendAndGrids = () => {
+    const legend = document.getElementById('legend');
+    if (legend) {
+      segments.forEach((s, i) => {
+        const item = document.createElement('div');
+        item.className = 'litem';
+        item.id = `litem-${i}`;
+        item.innerHTML = `
+          <span class="dot" style="background:${s.color}; color:${s.color}"></span>
+          <span class="ltext">
+            <span class="lname">${s.label}</span>
+            <span class="ltime">${s.time}</span>
+          </span>`;
+        item.addEventListener('mouseenter', () => handleHoverState(i));
+        item.addEventListener('mouseleave', () => handleHoverState(-1, true));
+        legend.appendChild(item);
+      });
+    }
+
+    const weekrow = document.getElementById('weekrow');
+    if (weekrow) {
+      // TIER 1: Current day dynamic highlight
+      const currentDayIndex = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1; 
+
+      weekData.forEach((w, i) => {
+        const isToday = i === currentDayIndex;
+        const el = document.createElement('div');
+        el.className = `day ${w.off ? 'off' : ''} ${isToday ? 'active-today' : ''}`;
+        el.innerHTML = `
+          <span class="dname">${w.d}</span>
+          <span class="dfocus">${w.focus}</span>
+          <span class="cdot ${w.cls ? '' : 'hidden'}"></span>`;
+        weekrow.appendChild(el);
+      });
+    }
+  };
+
+  const initEventHandlers = () => {
+    const zenBtn = document.getElementById('zen-toggle-btn');
+    if (zenBtn) zenBtn.addEventListener('click', toggleZenMode);
+
+    // Notification Logic
+    const notifyBtn = document.getElementById('notify-btn');
+    if (notifyBtn) {
+      // Check current permission state on load
+      if (Notification.permission === 'granted') {
+        notifyBtn.style.color = 'var(--accent)';
+        notifyBtn.style.borderColor = 'var(--accent)';
+      }
+
+      notifyBtn.addEventListener('click', async () => {
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          notifyBtn.style.color = 'var(--accent)';
+          notifyBtn.style.borderColor = 'var(--accent)';
+          alert("Notifications enabled! Make sure to 'Add to Home Screen' on iOS.");
+        }
+      });
+    }
+
+    // TIER 1: LocalStorage for Hydration Data
+    const waterTracker = document.getElementById('hydration-tracker');
+    if (waterTracker) {
+      const savedWater = JSON.parse(localStorage.getItem('jihan_hydration') || '[]');
+      const drops = waterTracker.querySelectorAll('.water-drop');
+      
+      savedWater.forEach((isFilled, idx) => {
+        if (isFilled && drops[idx]) drops[idx].classList.add('filled');
+      });
+
+      const handleDropToggle = (target) => {
+        target.classList.toggle('filled');
+        const currentState = Array.from(drops).map(d => d.classList.contains('filled'));
+        localStorage.setItem('jihan_hydration', JSON.stringify(currentState));
+      }
+
+      waterTracker.addEventListener('click', (e) => {
+        if (e.target.classList.contains('water-drop')) {
+          handleDropToggle(e.target);
+        }
+      });
+
+      // Keyboard support for accessibility
+      drops.forEach(drop => {
+        drop.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleDropToggle(drop);
+          }
+        });
+      });
+    }
+
+    // TIER 1: Interactive Energy Toggle
+    const energyBtn = document.getElementById('energy-toggle');
+    if (energyBtn) {
+      const energyStates = [
+        { text: 'Optimal', color: 'var(--gold)', bg: 'rgba(240, 180, 41, 0.15)' },
+        { text: 'Focused', color: 'var(--accent)', bg: 'rgba(45, 212, 191, 0.15)' },
+        { text: 'Drained', color: '#f2794a', bg: 'rgba(242, 121, 74, 0.15)' }
+      ];
+      let currentStateIdx = 0;
+      
+      const toggleEnergy = () => {
+        currentStateIdx = (currentStateIdx + 1) % energyStates.length;
+        const state = energyStates[currentStateIdx];
+        energyBtn.textContent = state.text;
+        energyBtn.style.color = state.color;
+        energyBtn.style.background = state.bg;
+      };
+
+      energyBtn.addEventListener('click', toggleEnergy);
+      energyBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleEnergy();
+        }
+      });
+    }
+  };
+
+  const handleHoverState = (hoveredIndex, autoRevert = false) => {
+    segments.forEach((s, idx) => {
+      const segElement = document.getElementById(`seg-${idx}`);
+      const legendElement = document.getElementById(`litem-${idx}`);
+      
+      if (hoveredIndex === -1) {
+        const opacity = (autoRevert && idx === currentActiveIndex) ? '1' : '0.4';
+        if (segElement) {
+          segElement.style.opacity = opacity;
+          segElement.classList.toggle('active-seg', idx === currentActiveIndex);
+        }
+        if (legendElement) legendElement.classList.toggle('active', idx === currentActiveIndex);
+      } else {
+        if (segElement) {
+          segElement.style.opacity = (hoveredIndex === idx) ? '1' : '0.1';
+          segElement.classList.toggle('active-seg', hoveredIndex === idx);
+        }
+        if (legendElement) legendElement.classList.toggle('active', hoveredIndex === idx);
+      }
+    });
+  };
+
+  const toggleZenMode = () => {
+    isZenMode = !isZenMode;
+    document.body.classList.toggle('zen-mode');
+    
+    const elementsToDim = [document.getElementById('legend'), document.querySelector('.dashboard-grid')];
+    elementsToDim.forEach(el => { if (el) el.style.opacity = isZenMode ? '0.1' : '1'; });
+    
+    const focusPill = document.getElementById('focus-status');
+    if (focusPill) {
+      if(isZenMode) {
+        focusPill.innerText = 'Active';
+        focusPill.style.background = 'rgba(155, 107, 242, 0.2)';
+        focusPill.style.color = 'var(--purple)';
+      } else {
+        focusPill.innerText = 'Standby';
+        focusPill.style.background = 'rgba(45, 212, 191, 0.15)';
+        focusPill.style.color = 'var(--accent)';
+      }
+    }
+  };
+
+  const updateClockLoop = () => {
+    const now = new Date();
+    const decimalHours = now.getHours() + (now.getMinutes() / 60) + (now.getSeconds() / 3600);
+    
+    // TIER 3: Ultra-Smooth requestAnimationFrame updates
+    if (timeDotElement) {
+      const orbitDeg = (decimalHours / 24) * 360;
+      const dotPos = polar(CONFIG.wheel.rInner - 13, orbitDeg);
+      timeDotElement.setAttribute('cx', dotPos.x);
+      timeDotElement.setAttribute('cy', dotPos.y);
+    }
+
+    let newActiveIndex = -1;
+    segments.forEach((seg, idx) => {
+      if (decimalHours >= seg.start && decimalHours < seg.end) newActiveIndex = idx;
+    });
+    if (newActiveIndex === -1 && segments.length > 0) newActiveIndex = segments.length - 1;
+
+    // Trigger Update & Notifications on Phase Shift
+    if (newActiveIndex !== currentActiveIndex) {
+      const isInitialLoad = currentActiveIndex === -1; // Prevent firing immediately when opening app
+      
+      currentActiveIndex = newActiveIndex;
+      const currentTask = segments[currentActiveIndex];
+      
+      // TIER 3: Refactored to utilize the cached element
+      if (statusTextEl) {
+        statusTextEl.innerHTML = `Currently: <strong style="color:${currentTask.color}; letter-spacing:1px;">${currentTask.label}</strong>`;
+      }
+      handleHoverState(-1, true); 
+
+      // Trigger the background notification
+      if (!isInitialLoad && Notification.permission === 'granted') {
+        navigator.serviceWorker.ready.then(registration => {
+          registration.showNotification('The Loop', {
+            body: `Phase Shift: ${currentTask.label} (${currentTask.time})`,
+            icon: './icon.png', 
+            vibrate: [200, 100, 200],
+            requireInteraction: true
+          });
+        });
+      }
+    }
+    
+    requestAnimationFrame(updateClockLoop);
+  };
+
+  const bootstrap = () => {
+    initWelcomeScreen();
+    initRadialWheel();
+    initLegendAndGrids();
+    initEventHandlers();
+    
+    try {
+      requestAnimationFrame(updateClockLoop); // TIER 3: Init with RAF
+    } catch (e) {
+      console.warn("Could not initiate clock cycle: ", e);
+    }
+  };
+
+  bootstrap();
+});
+</script>
+</body>
+</html>
